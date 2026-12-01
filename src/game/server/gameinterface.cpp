@@ -22,6 +22,7 @@
 #include "game/server/util_server.h"
 #include "pluginsystem/pluginsystem.h"
 #include "game/server/recipientfilter.h"
+#include "game/shared/r1/weapon_spread.h"
 
 //-----------------------------------------------------------------------------
 // Purpose: retrieves the index of the client that issued the last command
@@ -87,6 +88,7 @@ void CServerGameDLL::PrecompileScriptsJob(void)
 //-----------------------------------------------------------------------------
 void CServerGameDLL::LevelShutdown(void)
 {
+    WeaponSpread_ClearBindings(WeaponSpreadRole::Server);
 	const static int index = 8;
 	CallVFunc<void>(index, this);
 }

@@ -4,6 +4,7 @@
 
 #include "core/stdafx.h"
 #include "common/opcodes.h"
+#include "tier0/commandline.h"
 //#include "common/netmessages.h"
 //#include "engine/cmodel_bsp.h"
 //#include "engine/host.h"
@@ -339,9 +340,105 @@ void Dedicated_Init()
 }
 #endif // DEDICATED
 
+#ifndef DEDICATED
+namespace
+{
+// The allocator and its frame remapper read the same table. Change it before
+// allocation so all three GPU buffers, SRVs and mapped capacities agree.
+// Raising only a live capacity would permit out-of-bounds GPU writes.
+void RUI_ExpandNativeStyleCapacity()
+{
+	if (CommandLine()->CheckParm("-rui_stock_style_capacity"))
+	{
+		Msg(eDLL_T::ENGINE, "RUI: retaining stock style capacity (startup opt-out)\n");
+		return;
+	}
+
+	constexpr uintptr_t countTableRva = 0x130AA90;
+	constexpr uintptr_t resourceStateRva = 0x271FC880;
+	constexpr size_t resourceStateSize = 0x730;
+	constexpr uint32_t expandedCapacity = 1536;
+	static_assert(expandedCapacity < UINT16_MAX, "Native RUI style indices are 16-bit");
+	static constexpr uint32_t originalCounts[] =
+	{
+		1024, 512, 256, 64, 4096, 512, 512, 2048, 64, 128, 32, 256, 128
+	};
+
+	// Exact supported S3 contract: allocator, all three table consumers, and the
+	// getter defining the resource-state address/stride. Unknown builds retain
+	// their budgets; table values alone are insufficient to accept these RVAs.
+	static constexpr uint8_t allocatorSignature[] =
+	{
+		0x40, 0x55, 0x53, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57,
+		0x48, 0x8D, 0x6C, 0x24, 0xE1, 0x48, 0x81, 0xEC, 0x88, 0x00, 0x00, 0x00,
+		0x48, 0x8D, 0x0D, 0x80, 0x6E, 0xB0, 0x23
+	};
+	static constexpr uint8_t allocationSignature[] =
+	{
+		0x43, 0x8B, 0x94, 0x37, 0x90, 0xAA, 0x30, 0x01, 0x41, 0xB9, 0x02, 0x00,
+		0x00, 0x00, 0x45, 0x33, 0xC0, 0x66, 0x44, 0x89, 0x64, 0x24, 0x20, 0xB9,
+		0xA0, 0x00, 0x00, 0x00, 0xE8, 0xAF, 0x7C, 0xFE, 0xFF
+	};
+	static constexpr uint8_t initialCapacitySignature[] =
+	{
+		0x41, 0x8B, 0x84, 0x3F, 0x90, 0xAA, 0x30, 0x01, 0x49, 0x83, 0xC7, 0x04,
+		0x89, 0x46, 0x74, 0x44, 0x89, 0x76, 0x70, 0x44, 0x89, 0x76, 0x54
+	};
+	static constexpr uint8_t remapCapacitySignature[] =
+	{
+		0x8B, 0x8C, 0xB7, 0x90, 0xAA, 0x30, 0x01, 0x44, 0x89, 0x73, 0x70,
+		0x4C, 0x8B, 0x74, 0x24, 0x50, 0x89, 0x4B, 0x74
+	};
+	static constexpr uint8_t contextGetterSignature[] =
+	{
+		0x0F, 0xB7, 0xC1, 0x48, 0x8D, 0x0D, 0x3E, 0x39, 0xDF, 0x26,
+		0x48, 0x69, 0xC0, 0x88, 0x00, 0x00, 0x00, 0x48, 0x03, 0xC1, 0xC3
+	};
+	const uintptr_t base = g_GameDll.GetModuleBase();
+	if (!base || g_GameDll.GetModuleSize() < resourceStateRva + resourceStateSize ||
+		memcmp(reinterpret_cast<const void*>(base + 0x4084E0), allocatorSignature, sizeof(allocatorSignature)) ||
+		memcmp(reinterpret_cast<const void*>(base + 0x408970), allocationSignature, sizeof(allocationSignature)) ||
+		memcmp(reinterpret_cast<const void*>(base + 0x4089EA), initialCapacitySignature, sizeof(initialCapacitySignature)) ||
+		memcmp(reinterpret_cast<const void*>(base + 0x4091F5), remapCapacitySignature, sizeof(remapCapacitySignature)) ||
+		memcmp(reinterpret_cast<const void*>(base + 0x408FC0), contextGetterSignature, sizeof(contextGetterSignature)) ||
+		memcmp(reinterpret_cast<const void*>(base + countTableRva), originalCounts, sizeof(originalCounts)))
+	{
+		Warning(eDLL_T::ENGINE, "RUI: style capacity expansion skipped; unsupported native allocation contract\n");
+		return;
+	}
+
+	const uint8_t* const resourceState = reinterpret_cast<const uint8_t*>(base + resourceStateRva);
+	for (size_t i = 0; i < resourceStateSize; ++i)
+	{
+		if (resourceState[i])
+		{
+			Warning(eDLL_T::ENGINE, "RUI: style capacity expansion skipped; render resources already initialized\n");
+			return;
+		}
+	}
+
+	uint32_t* const counts = reinterpret_cast<uint32_t*>(base + countTableRva);
+	DWORD oldProtection;
+	if (!VirtualProtect(counts, sizeof(*counts), PAGE_READWRITE, &oldProtection))
+	{
+		Warning(eDLL_T::ENGINE, "RUI: unable to prepare startup style capacity (error %lu)\n", GetLastError());
+		return;
+	}
+	counts[0] = expandedCapacity;
+	DWORD ignored;
+	if (!VirtualProtect(counts, sizeof(*counts), oldProtection, &ignored))
+	{
+		Warning(eDLL_T::ENGINE, "RUI: unable to restore style table page protection (error %lu)\n", GetLastError());
+	}
+	Msg(eDLL_T::ENGINE, "RUI: native style capacity slot 0 expanded 1024 -> %u before allocation (+240 KiB triple-buffered)\n", expandedCapacity);
+}
+} // namespace
+#endif // !DEDICATED
+
 void RuntimePtc_Init() /* .TEXT */
 {
 #ifndef DEDICATED
+	RUI_ExpandNativeStyleCapacity();
 	p_WASAPI_GetAudioDevice.Offset(0x410).FindPatternSelf("FF 15 ?? ?? 01 00", CMemory::Direction::DOWN, 100).Patch({ 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0xEB }); // CAL --> NOP | Disable debugger check when miles searches for audio device to allow attaching the debugger to the game upon launch.
 #endif
 	CMemory(v_SQVM_CompileError).Offset(0x0).FindPatternSelf("41 B0 01", CMemory::Direction::DOWN, 400).Patch({ 0x41, 0xB0, 0x00 });        // MOV --> MOV | Set script error level to 0 (not severe): 'mov r8b, 0'.

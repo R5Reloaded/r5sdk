@@ -573,7 +573,11 @@ static KeyValues* Mod_GetLevelSettings(const char* const levelName, const char* 
     char pathBuf[MAX_OSPATH];
     snprintf(pathBuf, sizeof(pathBuf), "%s%s%s.kv", rootPath, MOD_LEVEL_SETTINGS_PATH, levelName);
 
-    return FileSystem()->LoadKeyValues(IFileSystem::TYPE_LEVELSETTINGS, pathBuf, "GAME");
+    // Enabled mods are GAME search paths. A missing core settings file must
+    // not fall through to a mod's PakList before its playlist filter runs.
+    // PLATFORM retains the native core disk path and the VPK/cache lookup.
+    const char* const pathId = *rootPath ? "GAME" : "PLATFORM";
+    return FileSystem()->LoadKeyValues(IFileSystem::TYPE_LEVELSETTINGS, pathBuf, pathId);
 }
 
 //-----------------------------------------------------------------------------

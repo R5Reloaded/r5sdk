@@ -47,6 +47,8 @@ add_sources( SOURCE_GROUP "Player"
 
 add_sources( SOURCE_GROUP "Weapon"
     "shared/r1/weapon_playerdata.h"
+    "shared/r1/weapon_spread.cpp"
+    "shared/r1/weapon_spread.h"
     "shared/r1/weapon_parse.h"
     "shared/r1/weapon_bolt.cpp"
     "shared/r1/weapon_bolt.h"

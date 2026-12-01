@@ -31,6 +31,7 @@
 #include "vscript_server.h"
 #include "player.h"
 #include "detour_impl.h"
+#include "game/shared/r1/weapon_spread.h"
 
 /*
 =====================
@@ -712,6 +713,7 @@ static SQRESULT ServerScript_SaveRecordedAnimation(HSQUIRRELVM v)
 //---------------------------------------------------------------------------------
 void Script_RegisterServerFunctions(CSquirrelVM* s)
 {
+    WeaponSpread_ClearBindings(WeaponSpreadRole::Server);
     Script_RegisterCommonAbstractions(s);
     Script_RegisterCoreServerFunctions(s);
     Script_RegisterAdminServerFunctions(s);
@@ -833,6 +835,7 @@ static void Script_RegisterServerWeaponClassFuncs()
         return;
 
     initialized = true;
+    WeaponSpread_RegisterServerFunctions(g_serverScriptWeaponStruct);
 }
 //---------------------------------------------------------------------------------
 static void Script_RegisterServerProjectileClassFuncs()
