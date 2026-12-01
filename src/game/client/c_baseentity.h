@@ -16,6 +16,9 @@ class C_BaseEntity : public IClientEntity, public IClientModelRenderable
 {
 public:
 	const HSCRIPT GetScriptInstance();
+	bool SetScriptLocalRenderHidden(const CBaseHandle& handle, int viewSlot, bool hidden);
+	static void ClearScriptLocalRenderHides();
+	static bool IsHiddenForLocalView(C_BaseEntity* entity, int viewSlot);
 
 protected:
 	char pad0[16];
@@ -92,6 +95,7 @@ protected:
 static_assert(sizeof(C_BaseEntity) == 0xA00);
 
 inline HSCRIPT(*v_C_BaseEntity__GetScriptInstance)(C_BaseEntity* thisp);
+inline bool(*v_C_BaseEntity__IsHiddenForLocalView)(C_BaseEntity* entity, int viewSlot);
 
 ///////////////////////////////////////////////////////////////////////////////
 class VC_BaseEntity : public IDetour
@@ -99,14 +103,20 @@ class VC_BaseEntity : public IDetour
 	virtual void GetAdr(void) const
 	{
 		LogFunAdr("C_BaseEntity::GetScriptInstance", v_C_BaseEntity__GetScriptInstance);
+		LogFunAdr("C_BaseEntity::IsHiddenForLocalView", v_C_BaseEntity__IsHiddenForLocalView);
 	}
 	virtual void GetFun(void) const
 	{
 		Module_FindPattern(g_GameDll, "48 89 5C 24 ?? 56 48 83 EC ?? 80 B9 ?? ?? ?? ?? ?? 48 8B F1 75").GetPtr(v_C_BaseEntity__GetScriptInstance);
+		Module_FindPattern(g_GameDll, "40 53 57 48 83 EC 28 8B DA 48 8B F9 48 85 C9 75 57 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 89 74 24 50 85 DB").GetPtr(v_C_BaseEntity__IsHiddenForLocalView);
 	}
 	virtual void GetVar(void) const {}
 	virtual void GetCon(void) const {}
-	virtual void Detour(const bool bAttach) const {};
+	virtual void Detour(const bool bAttach) const
+	{
+		if (v_C_BaseEntity__IsHiddenForLocalView)
+			DetourSetup(&v_C_BaseEntity__IsHiddenForLocalView, &C_BaseEntity::IsHiddenForLocalView, bAttach);
+	}
 };
 ///////////////////////////////////////////////////////////////////////////////
 

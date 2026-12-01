@@ -9,6 +9,7 @@
 class C_WeaponX : C_BaseAnimating
 {
 public:
+	bool IsOwnedBy(const CBaseHandle& player) const { return static_cast<const CBaseHandle&>(m_weaponOwner) == player; }
 	float GetZoomFOVInterpAmount(const float curTime) const;
 	inline bool HasTargetZoomFOV() const { return m_playerData.GetTargetZoomFOV() == *(float*)&m_modVars[3120]; }
 

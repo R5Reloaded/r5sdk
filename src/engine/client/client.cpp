@@ -23,6 +23,7 @@
 #include "tier1/fmtstr.h"
 #endif
 #include "game/server/gameinterface.h"
+#include "pluginsystem/modsystem.h"
 
 // Absolute max string cmd length, any character past this will be NULLED.
 #define STRINGCMD_MAX_LEN 512
@@ -288,6 +289,12 @@ bool CClient::Connect(const char* szName, CNetChan* pNetChan, bool bFakePlayer,
 	}
 
 #undef REJECT_CONNECTION
+	if (!bFakePlayer)
+	{
+		KeyValues* manifest = m_ConVars ? m_ConVars->FindKey("cl_mod_manifest") : nullptr;
+		if (!ModSystem()->CheckClientCompatibility(manifest ? manifest->GetString() : "", szMessage, nMessageSize))
+			return false;
+	}
 #endif // !CLIENT_DLL
 
 	return true;

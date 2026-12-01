@@ -24,6 +24,7 @@
 #include "rtech/playlists/playlists.h"
 #include <ebisusdk/EbisuSDK.h>
 #include <engine/cmd.h>
+#include "pluginsystem/modsystem.h"
 
 //------------------------------------------------------------------------------
 // Purpose: console command callbacks
@@ -393,7 +394,7 @@ bool IsLocalHost(connectparams_t* connectParams)
 
 void CClientState::VConnect(CClientState* thisptr, connectparams_t* connectParams)
 {
-    // rexx: this hook is no longer needed at the moment, but I'm keeping it around because it might be needed in the future
+    ModSystem()->PublishClientCompatibility();
     CClientState__Connect(thisptr, connectParams);
 }
 

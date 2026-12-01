@@ -2,6 +2,7 @@
 #define RTECH_RUI_H
 
 struct RuiInstance_s;
+struct SQVM;
 
 enum class RuiArgumentType_e : u8
 {
@@ -197,13 +198,24 @@ inline void*(*v_Rui_LoadAsset)(const char* szRuiAssetName);
 inline int16_t(*v_Rui_GetFontFace)(void);
 inline u32(*v_Rui_CreateClientScriptInstance)(RuiHeader_s* asset, RuiDrawGroup_e drawGroup, u16 hash, i32 a4, i32 a5);
 inline int(*v_Script_Rui_Create)(void* sqvm); // i know this is in the wrong place but idc rn
-inline void(*v_Rui_Destroy)(u16 handle);
+inline void(*v_Rui_Destroy)(u32 handle);
 
 inline bool(*v_Rui_LoadAssetForVGuiPanel)(void* a1, void* panel);
 inline void(*v_sub_140937E40)(void* a1, void* panel);
+inline void*(*v_Rui_ResolveScriptHud)(SQVM* vm, const void* object, const void* classTag);
+inline const void* s_ruiScriptHudClassTag = nullptr;
+inline void(*v_Rui_SetOwnedString)(RuiScriptInstance_s* instance, const char** arg, const char* value);
 
 inline RuiFuncs_s* s_ruiApi = nullptr;
 inline RuiTracker_s* s_ruiTracker = nullptr;
+
+void Rui_SetLocalizationAlias(const char* ruiName, const char* token, const char* replacement);
+void Rui_ClearLocalizationAliases();
+bool Rui_SetLayerHidden(const char* ruiName, int transformIndex, int expectedTransformCount, bool hidden);
+void Rui_ClearLayerHides();
+int Rui_SetPanelVariantFromScript(SQVM* vm);
+int Rui_ResetPanelVariantFromScript(SQVM* vm);
+int Rui_GetPanelLayoutNameFromScript(SQVM* vm);
 
 ///////////////////////////////////////////////////////////////////////////////
 class V_Rui : public IDetour
@@ -231,6 +243,16 @@ class V_Rui : public IDetour
 
 		Module_FindPattern(g_GameDll, "48 89 5C 24 ? 57 48 83 EC ? 8B 41 ? 48 8B FA 48 8B D9 83 F8 ? 74").GetPtr(v_Rui_LoadAssetForVGuiPanel);
 		Module_FindPattern(g_GameDll, "40 53 56 57 48 83 EC ? 48 8B 1D ? ? ? ? 48 8B F1 48 8B 02").GetPtr(v_sub_140937E40);
+
+		const CMemory hudGetRui = Module_FindPattern(g_GameDll, "48 89 5C 24 10 56 48 83 EC 30 48 8B 41 58 4C 8D 05 ?? ?? ?? ?? 48 8D 54 24 20 48 8B D9 0F 10 40 10 0F 11 44 24 20 E8");
+		if (hudGetRui)
+		{
+			CMemory(hudGetRui).Offset(14).ResolveRelativeAddressSelf(3, 7).GetPtr(s_ruiScriptHudClassTag);
+			CMemory(hudGetRui).Offset(38).FollowNearCallSelf().GetPtr(v_Rui_ResolveScriptHud);
+		}
+		const CMemory applyRuiSettings = Module_FindPattern(g_GameDll, "40 55 53 56 57 41 56 48 8B EC 48 83 EC 70 48 8B F1 49 8B D8 8B 09 48 8B FA 83 F9 FF 74 0B E8");
+		if (applyRuiSettings && *CMemory(applyRuiSettings).Offset(0x2A8).RCast<const byte*>() == 0xE8)
+			CMemory(applyRuiSettings).Offset(0x2A8).FollowNearCallSelf().GetPtr(v_Rui_SetOwnedString);
 	}
 	virtual void GetVar(void) const
 	{

@@ -4,6 +4,7 @@
 //
 //=============================================================================//
 #include "tier2/zstdutils.h"
+#include "codecs/miles/miles_impl.h"
 
 #include "rtech/ipakfile.h"
 #include "rtech/async/asyncio.h"
@@ -18,6 +19,13 @@
 
 static ConVar pak_debugrelations("pak_debugrelations", "0", FCVAR_DEVELOPMENTONLY | FCVAR_ACCESSIBLE_FROM_THREADS, "Debug RPAK asset dependency resolving");
 static ConVar pak_debugchannel("pak_debugchannel", "4", FCVAR_DEVELOPMENTONLY | FCVAR_ACCESSIBLE_FROM_THREADS, "Log RPAK files loaded or unloaded with this channel ID", false, 0.f, false, 0.f, "0 = disabled, -1 = all");
+
+static PakAssetProcessedCallback_t s_pakAssetProcessedCallback = nullptr;
+
+void Pak_SetAssetProcessedCallback(PakAssetProcessedCallback_t callback)
+{
+    s_pakAssetProcessedCallback = callback;
+}
 
 //-----------------------------------------------------------------------------
 // resolve the target guid from lookup table
@@ -170,7 +178,12 @@ static void Pak_RunAssetLoadingJobs(PakFile_s* const pak)
         else
         {
             if (_InterlockedExchangeAdd16(&pakAsset->numRemainingDependencies, -1) == 1)
+            {
                 Pak_ProcessAssetRelationsAndResolveDependencies(pak, pakAsset, currentAsset, assetBind);
+
+                if (s_pakAssetProcessedCallback)
+                    s_pakAssetProcessedCallback(pak, pakAsset);
+            }
 
             _InterlockedDecrement16(&g_pakGlobals->numAssetLoadJobs);
         }
@@ -746,6 +759,7 @@ static bool Pak_ProcessAssets(PakLoadedInfo_s* const loadedInfo)
 
 static void Pak_StubInvalidAssetBinds(PakFile_s* const pak, PakSlabDescriptor_s* const desc)
 {
+    constexpr uint32_t packedAudioEventTag = ('a' | ('e' << 8) | ('v' << 16) | ('t' << 24));
     for (uint32_t i = 0; i < pak->GetAssetCount(); ++i)
     {
         PakAsset_s* const asset = &pak->memoryData.assetEntries[i];
@@ -766,9 +780,21 @@ static void Pak_StubInvalidAssetBinds(PakFile_s* const pak, PakSlabDescriptor_s*
             assetBinding->replaceAssetFunc = nullptr;
             assetBinding->allocator = AlignedMemAlloc();
             assetBinding->headerSize = asset->headerSize;
-            assetBinding->structSize = asset->headerSize;
+            // aevt has both 360-byte flat and 384-byte grouped payloads. A
+            // binding's stride must be fixed before allocating any header
+            // slabs, even if the first event encountered uses the old layout.
+            assetBinding->structSize = asset->magic == packedAudioEventTag
+                ? RPAK_WAV_EVENT_HEADER_STORAGE_SIZE : asset->headerSize;
             assetBinding->headerAlignment = pak->memoryData.pageHeaders[asset->headPtr.index].pageAlignment;
             assetBinding->type = PakAssetBinding_s::STUB;
+        }
+
+        if (asset->magic == packedAudioEventTag && assetBinding->type == PakAssetBinding_s::STUB &&
+            asset->headerSize > assetBinding->structSize)
+        {
+            Error(eDLL_T::RTECH, EXIT_FAILURE,
+                "Asset 0x%llX in pak '%s' has a %u-byte header exceeding its %u-byte type allocation.\n",
+                asset->guid, pak->GetName(), asset->headerSize, assetBinding->structSize);
         }
 
         // this is dev only because it could spam a lot on older paks

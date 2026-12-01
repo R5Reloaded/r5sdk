@@ -17,6 +17,18 @@ void Script_RegisterCoreClientFunctions(CSquirrelVM* s);
 inline SQRESULT(*v_ClientScript_DebugScreenText)(HSQUIRRELVM v);
 inline SQRESULT(*v_ClientScript_DebugScreenTextWithColor)(HSQUIRRELVM v);
 
+class C_BaseEntity;
+class C_Player;
+class C_WeaponX;
+class Vector3D;
+struct WeaponGrenadeArcRequest;
+struct WeaponGrenadeArcResult;
+// Native viewmodel attachment projection; inverse=false maps a raw viewmodel
+// attachment into the world renderer's projection, inverse=true reverses it.
+inline void (*v_FormatViewModelAttachment)(C_BaseEntity* player, Vector3D* position, bool inverse);
+inline void (*v_InitWeaponGrenadeArcRequest)(WeaponGrenadeArcRequest* request, C_Player* player, C_WeaponX* weapon);
+inline void (*v_SimulateWeaponGrenadeArcSegment)(const WeaponGrenadeArcRequest* request, WeaponGrenadeArcResult* result);
+
 inline void (*v_Script_RegisterClientEntityClassFuncs)();
 inline void (*v_Script_RegisterClientPlayerClassFuncs)();
 inline void (*v_Script_RegisterClientCombatCharacterClassFuncs)();
@@ -51,6 +63,9 @@ class VScriptClient : public IDetour
 		LogFunAdr("Script_RegisterClientTitanSoulClassFuncs", v_Script_RegisterClientTitanSoulClassFuncs);
 		LogFunAdr("Script_RegisterClientPlayerDecoyClassFuncs", v_Script_RegisterClientPlayerDecoyClassFuncs);
 		LogFunAdr("Script_RegisterClientFirstPersonProxyClassFuncs", v_Script_RegisterClientFirstPersonProxyClassFuncs);
+		LogFunAdr("FormatViewModelAttachment", v_FormatViewModelAttachment);
+		LogFunAdr("InitWeaponGrenadeArcRequest", v_InitWeaponGrenadeArcRequest);
+		LogFunAdr("SimulateWeaponGrenadeArcSegment", v_SimulateWeaponGrenadeArcSegment);
 
 		LogVarAdr("g_clientScriptEntityStruct", g_clientScriptEntityStruct);
 		LogVarAdr("g_clientScriptPlayerStruct", g_clientScriptPlayerStruct);
@@ -64,6 +79,15 @@ class VScriptClient : public IDetour
 	}
 	virtual void GetFun(void) const
 	{
+		Module_FindPattern(g_GameDll, "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 81 EC B0 00 00 00 33 DB 41 0F B6 E8 48 8B F2 48 8B F9 48 85 C9")
+			.GetPtr(v_FormatViewModelAttachment);
+		// These call sites belong to the client C_WeaponX arc preview, which has
+		// a parallel server-side solver with a similar function prologue.
+		Module_FindPattern(g_GameDll, "E8 ?? ?? ?? ?? 8B 87 A0 1C 00 00 B9 03 00 00 00 F3 0F 10 45 DC 3B C1")
+			.FollowNearCallSelf().GetPtr(v_InitWeaponGrenadeArcRequest);
+		Module_FindPattern(g_GameDll, "E8 ?? ?? ?? ?? 32 DB 45 85 FF 0F 85 ?? ?? ?? ?? 44 38 BF B0 25 00 00")
+			.FollowNearCallSelf().GetPtr(v_SimulateWeaponGrenadeArcSegment);
+
 		Module_FindPattern(g_GameDll, "40 53 48 83 EC ? 48 8B 41 ? 48 8B D9 81 78 ? ? ? ? ? 75 ? F3 0F 10 50 ? EB ? 66 0F 6E 50 ? 0F 5B D2 81 78 ? ? ? ? ? 75 ? F3 0F 10 48 ? EB ? 66 0F 6E 48 ? 0F 5B C9 48 8B 0D ? ? ? ? 48 85 C9")
 			.GetPtr(v_ClientScript_DebugScreenText);
 
