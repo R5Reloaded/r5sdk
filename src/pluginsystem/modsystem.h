@@ -85,6 +85,11 @@ public:
 
 	bool IsEnabled() const;
 
+	// Compare the startup snapshot before accepting a real network client.
+	void PublishClientCompatibility() const;
+	bool CheckClientCompatibility(const char* digest, char* reason, int reasonSize) const;
+	void PrintCompatibility() const;
+
 	const inline CUtlVector<ModInstance_t*>& GetModList() { return m_ModList; };
 	const void LockModList() { m_ModListMutex.Lock(); }
 	const void UnlockModList() { m_ModListMutex.Unlock(); }
@@ -92,9 +97,14 @@ public:
 	const CUtlString& GetNormalizedModID(const ModInstance_t* const mod) const;
 
 private:
+	void BuildCompatibility();
+	CUtlString m_CompatibilityDigest;
+	CUtlString m_RequiredMods;
+	bool m_CompatibilityValid = false;
+	int m_RequiredModCount = 0;
 	CUtlVector<ModInstance_t*> m_ModList;
 	CUtlHash<CUtlString> m_ModIdHashMap;
-	CThreadMutex m_ModListMutex;
+	mutable CThreadMutex m_ModListMutex;
 };
 
 extern CModSystem g_ModSystem;

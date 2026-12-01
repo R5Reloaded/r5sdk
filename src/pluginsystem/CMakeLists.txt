@@ -15,3 +15,5 @@ add_sources( SOURCE_GROUP "Public"
 )
 
 end_sources()
+
+target_include_directories( pluginsystem PRIVATE "${THIRDPARTY_SOURCE_DIR}/mbedtls/include" )
