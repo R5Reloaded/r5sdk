@@ -152,7 +152,7 @@ void CPlayer::ProcessUserCmds(CUserCmd* cmds, int numCmds, int totalCmds,
 		cmd->command_time = Clamp(cmd->command_time, Max(timeBase - maxUnlag, 0.0f), timeBase + maxUnlag);
 
 		CUserCmd* queuedCmd = &m_Commands[lastCommandNumber];
-		queuedCmd->Copy(cmd);
+		*queuedCmd = *cmd;
 
 		if (++lastCmd->command_number > player_userCmdsQueueWarning->GetInt())
 		{
@@ -183,7 +183,7 @@ void CPlayer::PlayerRunCommand(CUserCmd* pUserCmd, IMoveHelper* pMover)
 //------------------------------------------------------------------------------
 void CPlayer::SetLastUserCommand(CUserCmd* pUserCmd)
 {
-	m_LastCmd.Copy(pUserCmd);
+	m_LastCmd = *pUserCmd;
 }
 
 static ConVar player_applyViewPunch("player_applyViewPunch", "0", FCVAR_RELEASE, "Whether to apply view punch from damage.");
