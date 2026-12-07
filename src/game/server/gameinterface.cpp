@@ -305,7 +305,7 @@ void CServerGameClients::_ProcessUserCmds(CServerGameClients* thisp, edict_t edi
 	for (i = totalCmds - 1; i >= 0; i--)
 	{
 		to = &cmds[i];
-		ReadUserCmd(buf, to, from);
+		UserCmdServer_ReadFromBuf(buf, to, from);
 		from = to;
 	}
 
