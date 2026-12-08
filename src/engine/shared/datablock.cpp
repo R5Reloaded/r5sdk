@@ -617,7 +617,6 @@ bool NetDataBlockReceiver::ProcessFragment(const double currTime, const unsigned
 				m_blockSeqNr);
 		}
 
-		Assert(0, __FUNC_PFX__"Block sequence number changed!");
 		return false;
 	}
 
