@@ -305,7 +305,7 @@ void CServerGameClients::_ProcessUserCmds(CServerGameClients* thisp, edict_t edi
 	for (i = totalCmds - 1; i >= 0; i--)
 	{
 		to = &cmds[i];
-		ReadUserCmd(buf, to, from);
+		UserCmdServer_ReadFromBuf(buf, to, from);
 		from = to;
 	}
 
@@ -369,7 +369,7 @@ void MessageWriteByte(int iValue)
 	if (!*g_ppUsrMessageBuffer)
 		Error(eDLL_T::ENGINE, EXIT_FAILURE, "WRITE_BYTE called with no active message\n");
 
-	(*g_ppUsrMessageBuffer)->WriteByte(iValue);
+	(*g_ppUsrMessageBuffer)->WriteByte((unsigned char)iValue);
 }
 
 void MessageWriteString(const char* pszString)

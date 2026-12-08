@@ -2,7 +2,6 @@
 #define CLIENT_INPUT_H
 #include "inputsystem/inputstacksystem.h"
 
-#include "game/shared/weapon_types.h"
 #include "game/shared/shared_activity.h"
 #include "game/shared/ehandle.h"
 #include "game/shared/pingcmd.h"
@@ -125,7 +124,7 @@ public:
 		QAngle m_angPreviousViewAnglesTilt;
 		float m_flLastForwardMove;
 		int m_nClearInputState;
-		CUserCmdExtended* m_pCommands;
+		C_UserCmd* m_pCommands;
 		PingCommand_s m_pingCommands[ NUM_PING_COMMANDS ];
 		int m_nPrimarySelectedInventorySlot;
 		int m_nSecondarySelectedInventorySlot_MAYBE;
