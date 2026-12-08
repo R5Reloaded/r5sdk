@@ -5,7 +5,7 @@
 //=============================================================================//
 #include "input.h"
 #include "common/global.h"
-#include "game/shared/weapon_types.h"
+#include "game/shared/r1/weapon_inventory.h"
 #include "game/shared/shared_activity.h"
 
 void CInput::VSetCustomWeaponActivity(CInput* pInput, sharedactivity_e weaponActivity)

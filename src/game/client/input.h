@@ -2,7 +2,6 @@
 #define CLIENT_INPUT_H
 #include "inputsystem/inputstacksystem.h"
 
-#include "game/shared/weapon_types.h"
 #include "game/shared/shared_activity.h"
 #include "game/shared/ehandle.h"
 #include "game/shared/pingcmd.h"
