@@ -43,6 +43,7 @@ class VPlaylists : public IDetour
 		g_pPlaylistKeyValues = Module_FindPattern(g_GameDll, "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 48 8B F9 E8 B4")
 			.FindPatternSelf("48 8B 0D", CMemory::Direction::DOWN, 100).ResolveRelativeAddressSelf(0x3, 0x7).RCast<KeyValues**>();
 
+		g_pPlaylistCRC = CMemory(v_Playlists_Load).OffsetSelf(0x340).FindPatternSelf("4C 89").ResolveRelativeAddressSelf(0x3, 0x7).RCast<u64*>();
 		g_pPlaylistMapToLoad = CMemory(v_Playlists_Parse).OffsetSelf(0x130).FindPatternSelf("80 3D").ResolveRelativeAddressSelf(0x2, 0x7).RCast<char*>();
 	}
 	virtual void GetCon(void) const { }
