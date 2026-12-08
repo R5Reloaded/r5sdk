@@ -346,6 +346,7 @@ class VClientState : public IDetour
 		Module_FindPattern(g_GameDll, "48 89 5C 24 ?? 55 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 83 B9 ?? ?? ?? ?? ??").GetPtr(CClientState__ProcessUserMessage);
 		Module_FindPattern(g_GameDll, "48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 44 8B 52").GetPtr(CClientState__ProcessConnectionlessPacket);
 		Module_FindPattern(g_GameDll, "48 89 5C 24 ?? 48 89 6C 24 ? 56 57 41 56 48 83 EC ?? 48 8B FA").GetPtr(CClientState__C2S_WriteConnectMsg);
+		Module_FindPattern(g_GameDll, "48 89 5C 24 ? 48 89 6C 24 ? 56 48 81 EC ? ? ? ? 44 8B 41").GetPtr(v_ClientState_UpdateStatusFromBuffer);
 	}
 	virtual void GetVar(void) const
 	{
