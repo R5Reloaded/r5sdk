@@ -125,7 +125,7 @@ public:
 		QAngle m_angPreviousViewAnglesTilt;
 		float m_flLastForwardMove;
 		int m_nClearInputState;
-		CUserCmdExtended* m_pCommands;
+		C_UserCmd* m_pCommands;
 		PingCommand_s m_pingCommands[ NUM_PING_COMMANDS ];
 		int m_nPrimarySelectedInventorySlot;
 		int m_nSecondarySelectedInventorySlot_MAYBE;
